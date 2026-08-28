@@ -8,11 +8,22 @@ source(file.path(PIPELINE_ROOT, "scripts", "_helpers.R"))
 
 filtered <- readRDS(step_file("08_split"))
 
+## per-(cohort, modality) transform label, from 06's report (attributes do not
+## survive the Map() rebuilds in 07/08)
+tlab <- character(0)
+tr_csv <- file.path(DIR_LOGS, "06_transform_report.csv")
+if (file.exists(tr_csv)) {
+  tr <- utils::read.csv(tr_csv, stringsAsFactors = FALSE)
+  tr <- tr[!duplicated(tr[c("cohort", "modality")]), ]
+  tlab <- stats::setNames(tr$transform, paste(tr$cohort, tr$modality, sep = "|"))
+}
+
 manifest <- list()
 add_row <- function(tier, cohort, kind, path, nrow, ncol) {
   manifest[[length(manifest) + 1L]] <<- data.frame(
     tier = tier, cohort = cohort, kind = kind,
     file = basename(path), n_rows = nrow, n_cols = ncol,
+    transform = unname(tlab[paste(cohort, kind, sep = "|")]) %||% NA_character_,
     sha256 = sha256_file(path),
     mlomics_commit = MLOMICS_COMMIT,
     stringsAsFactors = FALSE

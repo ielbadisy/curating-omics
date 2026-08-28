@@ -14,3 +14,6 @@ checksums_output.csv
 .Rhistory
 .RData
 .DS_Store
+
+# ad hoc run logs
+logs_*.log
