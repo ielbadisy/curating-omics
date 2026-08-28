@@ -1,0 +1,27 @@
+# Merge into one wide matrix
+
+For methods that take a single design matrix, the modalities are concatenated
+column-wise into one `samples x features` matrix per cohort and tier.
+
+Two details make the merged matrix safe to use.
+
+**Modality prefixes.** Every column is renamed `mrna_<gene>`, `mirna_<id>`,
+`methy_<probe>`, `cnv_<gene>`. A feature's modality is then always recoverable
+from its name, which matters for group-structured methods, group lasso,
+MOFA-style factor models, or per-block feature-importance summaries, that need
+to know which columns form a block.
+
+**Intersection again.** The merge takes the intersection of sample identifiers
+across the modality blocks before binding, so a stray mismatch cannot silently
+misalign rows. After [Chapter 4](04-align.qmd) this should be a no-op, but it is
+cheap insurance.
+
+The per-modality matrices are kept as well. The merged matrix is a convenience,
+not the only representation; a model that treats the modalities separately
+should use the individual blocks.
+
+```{r}
+#| eval: false
+#| filename: "scripts/07_merge.R"
+#| file: ../scripts/07_merge.R
+```

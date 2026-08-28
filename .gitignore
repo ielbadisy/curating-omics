@@ -17,3 +17,8 @@ checksums_output.csv
 
 # ad hoc run logs
 logs_*.log
+
+# quarto tutorial build
+tutorial/_book/
+tutorial/.quarto/
+tutorial/_snapshots/*.rds

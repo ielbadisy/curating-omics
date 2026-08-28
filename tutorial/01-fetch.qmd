@@ -1,0 +1,60 @@
+# Fetch and freeze the inputs
+
+## Where the data comes from
+
+Three layers sit under this dataset.
+
+**TCGA** produced the molecular and clinical measurements: tumour samples from
+thousands of patients, each profiled for gene expression, microRNA, DNA
+methylation, and copy number. TCGA's own files are large, inconsistently
+formatted between studies, and split across many download endpoints.
+
+**MLOmics** [@mlomics2025] takes TCGA and does the tedious part: one consistent
+matrix format per modality, a unified feature scale, and a benchmark-ready
+split into three tasks (subtype classification, subtype clustering, omics
+imputation). It is distributed as a Hugging Face dataset under CC-BY-4.0. We
+build on MLOmics rather than re-deriving everything from the GDC, because the
+re-derivation adds no scientific value and a great deal of code.
+
+**TCGA-CDR** [@liu2018cdr] is the Pan-Cancer Clinical Data Resource: a single
+curated table of survival endpoints (overall survival, progression-free
+interval, and more) for every TCGA patient, with the follow-up inconsistencies
+already resolved. MLOmics ships a subtype label but only a thin survival file
+for the clustering cohorts, so the survival endpoints for every cohort come
+from here, joined by patient barcode in [Chapter 3](03-clinical.qmd).
+
+## Why pin, and why pinning is not enough
+
+A Hugging Face dataset repository is an ordinary Git repository. The maintainers
+can add commits, rewrite history, or delete the repository. If the build simply
+pulled "the latest MLOmics", the curated tables would drift whenever upstream
+changed, and old results would stop reproducing.
+
+So `00_config.R` pins an exact commit hash, and every download URL in this step
+addresses that commit, not a branch. A commit hash is immutable **as long as
+the commit still exists**. It does not survive a force-push plus garbage
+collection, or a repository deletion. The real freeze is to keep our own copy:
+the subset actually used here is small, so deposit it on Zenodo (which mints an
+immutable DOI) and point `ZENODO_INPUT_URL` at that archive. The script then
+prefers the Zenodo copy and falls back to Hugging Face.
+
+## What this step does
+
+1. For every cohort in the registry, download the omics matrices, the label
+   file, and the survival file that exist at the pinned commit and the chosen
+   feature scale. Missing combinations are recorded, not fatal.
+2. Download the TCGA-CDR spreadsheet and verify its SHA-256 against the pinned
+   value; a mismatch aborts the build.
+3. Checksum every fetched file into `checksums_input.csv`. This file is the
+   contract: rerun the pipeline from the same inputs and the checksums match.
+
+One wrinkle handled here: MLOmics names files differently by feature scale.
+`Original` files are `<COHORT>_<Modality>.csv`, `Top` files carry a `_top`
+suffix, `Aligned` files carry `_aligned`, and the imputation folders use no
+suffix at all. `mlomics_filename()` in the helpers encodes those rules.
+
+```{r}
+#| eval: false
+#| filename: "scripts/01_fetch.R"
+#| file: ../scripts/01_fetch.R
+```

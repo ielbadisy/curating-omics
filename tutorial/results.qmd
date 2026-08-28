@@ -1,0 +1,78 @@
+# What the build produced
+
+```{r}
+#| label: setup
+#| include: false
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+have_arrow <- requireNamespace("arrow", quietly = TRUE)
+snap <- "_snapshots"
+```
+
+The numbers below are from the full 20-cohort run on 2026-08-28, read from the
+snapshot copies of that build's `manifest.parquet` and logs in
+`tutorial/_snapshots/`. Rerun `run_all.R` and refresh those files to update this
+chapter.
+
+## Cohorts, samples, and features per modality
+
+```{r}
+#| label: dims
+if (have_arrow && file.exists(file.path(snap, "manifest.parquet"))) {
+  m <- as.data.frame(arrow::read_parquet(file.path(snap, "manifest.parquet")))
+  mm <- m[m$tier == "teaching" & m$kind %in% c("mrna", "mirna", "methy", "cnv"), ]
+  wide <- reshape(mm[, c("cohort", "kind", "n_cols")],
+                  idvar = "cohort", timevar = "kind", direction = "wide")
+  names(wide) <- sub("^n_cols\\.", "", names(wide))
+  samp <- tapply(mm$n_rows, mm$cohort, max)
+  wide$samples <- samp[wide$cohort]
+  wide <- wide[order(-wide$samples), c("cohort", "samples", "mrna", "mirna", "methy", "cnv")]
+  knitr::kable(wide, row.names = FALSE,
+               caption = "Teaching tier: samples (complete-case) and features kept per modality.")
+} else {
+  cat("_snapshots/manifest.parquet not found; run the pipeline and copy it in._")
+}
+```
+
+## Modalities that needed re-standardising
+
+```{r}
+#| label: transform
+f <- file.path(snap, "06_transform_report.csv")
+if (file.exists(f)) {
+  tr <- read.csv(f)
+  fixed <- unique(tr[tr$transform != "none (already z-scored)",
+                     c("cohort", "modality", "upstream_mean", "upstream_sd", "transform")])
+  knitr::kable(fixed, row.names = FALSE,
+               caption = "Blocks that arrived off a z-score scale and were standardised in step 06. All are methylation or CNV in the glioma and ovarian cohorts.")
+} else {
+  cat("_snapshot missing._")
+}
+```
+
+Everything else, all mRNA and miRNA and the methylation and CNV of the
+remaining cohorts, arrived already z-scored and was left unchanged.
+
+## Feature quality cut
+
+```{r}
+#| label: qc
+f <- file.path(snap, "05_feature_qc.csv")
+if (file.exists(f)) {
+  qc <- read.csv(f)
+  agg <- aggregate(cbind(n_in, n_after_qc, dropped_missing, dropped_flat) ~ modality,
+                   data = qc, FUN = sum)
+  knitr::kable(agg, row.names = FALSE,
+               caption = "Features entering step 05 and surviving the quality cut, summed across cohorts, before top-k selection.")
+} else {
+  cat("_snapshot missing._")
+}
+```
+
+## A note on the pan-cancer dataset
+
+The 32-class pan-cancer dataset (about 8,000 samples) is built by the pipeline
+and lives in the `standard` tier, but it is not bundled into the `omicscurated`
+package: its packed object is larger than common hosting file-size limits, and
+its task, predicting tumour of origin, is different from the subtype and
+survival questions the tutorials address. It is available from the archived
+`standard` tier for anyone who wants it.

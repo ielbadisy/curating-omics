@@ -1,0 +1,36 @@
+# One canonical split
+
+## Why a fixed split, shared by everyone
+
+If the survival tutorial, the clustering tutorial, and the classification
+tutorial each drew their own random folds, their results would not be
+comparable, and neither would two runs of the same tutorial. This step writes
+**one** stratified 5-fold assignment per cohort, keyed by sample barcode, and
+every downstream analysis uses it. Fold `k` is the test set, folds other than
+`k` are the training set.
+
+## How the folds are made
+
+The assignment is deterministic: `set.seed(SEED)`, then within each stratum,
+shuffle the samples and deal them round-robin into the five folds. Dealing
+rather than cutting keeps the folds within one sample of equal size even for
+small strata.
+
+The stratum is chosen per cohort:
+
+- **subtype**, when the cohort has a categorical label for at least half its
+  samples. This keeps every subtype represented in every fold, which matters
+  for the rarer classes.
+- **`OS.event`** otherwise, so that events and censored cases are spread evenly
+  across folds. This is the case for the clustering and imputation cohorts.
+- unstratified, only if neither is available.
+
+`attr(splits, "stratified_on")` records which basis was used. Because the split
+is keyed by barcode, the same fold assignment applies to every modality and
+every feature tier of that cohort.
+
+```{r}
+#| eval: false
+#| filename: "scripts/08_split.R"
+#| file: ../scripts/08_split.R
+```

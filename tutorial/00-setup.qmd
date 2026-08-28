@@ -1,0 +1,69 @@
+# Setup
+
+## What you need
+
+R 4.2 or later and five CRAN packages:
+
+| Package | Used for |
+|---|---|
+| `data.table` | reading the wide feature-by-sample CSVs quickly |
+| `matrixStats` | column MAD, means, SDs, missingness on large matrices |
+| `arrow` | writing Parquet |
+| `readxl` (or `openxlsx`) | reading the TCGA-CDR spreadsheet |
+| `curl` | downloads that follow the GDC and Zenodo redirects |
+
+```r
+install.packages(c("data.table", "matrixStats", "arrow", "readxl", "curl"))
+```
+
+Run everything from the repository root:
+
+```bash
+Rscript run_all.R
+```
+
+The first run downloads a few hundred megabytes from Hugging Face into
+`data/raw/` and caches it; later runs are offline.
+
+## The configuration file
+
+`scripts/00_config.R` holds every choice the pipeline makes. Nothing in it does
+any work; it is a single place to see and change what the build does. Three
+parts matter most.
+
+**Pinned sources.** The MLOmics commit and the TCGA-CDR checksum are fixed
+strings. The pipeline always builds from those exact versions, so a rebuild a
+year from now produces the same tables. [Chapter 1](01-fetch.qmd) explains why
+this matters and why a pinned commit alone is not enough.
+
+**The cohort registry.** `COHORT_REGISTRY` is a data frame with one row per
+MLOmics dataset: which folder it lives in, which task it belongs to, whether it
+ships a subtype label or a survival file, and which feature scales exist on
+disk. Every script loops over this table, so adding or removing a cohort is a
+one-line edit. Two knobs restrict a run without touching the registry:
+`COHORTS_INCLUDE` (a character vector, or `NULL` for all) and
+`INCLUDE_PANCANCER` (the pan-cancer dataset is 8,314 samples and dominates
+download size).
+
+**Tiers and thresholds.** `TIERS` defines the `teaching` and `standard` feature
+tiers. `MIN_MAD` and `MAX_FEATURE_MISSING` are the quality cutoffs applied
+before tier selection. `N_FOLDS` and `SEED` fix the cross-validation split.
+
+```{r}
+#| eval: false
+#| filename: "scripts/00_config.R"
+#| file: ../scripts/00_config.R
+```
+
+## Helpers
+
+`scripts/_helpers.R` is a short set of utilities shared by the numbered scripts:
+a CSV reader, TCGA barcode parsing, top-k selection by MAD, SHA-256, a
+downloader, and a Parquet writer. It is deliberately small and has no S4
+classes or package machinery; this is a tutorial, not a framework.
+
+```{r}
+#| eval: false
+#| filename: "scripts/_helpers.R"
+#| file: ../scripts/_helpers.R
+```

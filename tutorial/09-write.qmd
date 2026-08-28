@@ -1,0 +1,43 @@
+# Write the artifacts
+
+## Why Parquet
+
+The curated tables are written as [Apache Parquet](https://parquet.apache.org),
+not CSV or `.rds`. Parquet is columnar, so reading three columns out of a
+6000-column matrix touches only those columns. It stores types, so a numeric
+matrix comes back numeric with no re-parsing. And it is language-agnostic:
+Python, Julia, and DuckDB read the same files, which a benchmark dataset should
+allow.
+
+One quirk: a matrix has no natural place for row names in a columnar format, so
+each matrix artifact is written with an explicit `sample_barcode` key column.
+The reader turns it back into row names. This keeps sample identity attached to
+the data through the round trip.
+
+## What gets written
+
+For each cohort and each tier the step writes the four modality matrices, the
+merged matrix, the clinical table, the split table, and, where the union
+exceeds the complete-case set, the missingness mask. Then it writes two records:
+
+- **`manifest.parquet`**: one row per file, with its dimensions, its SHA-256,
+  the MLOmics commit it derives from, and the transform applied to that
+  modality. This is the provenance record; a benchmark can cite exactly which
+  snapshot it ran on.
+- **`checksums_output.csv`**: the SHA-256 of every artifact, so a rebuild can
+  be verified byte for byte against a reference run.
+
+A `sessionInfo()` dump goes to `logs/` for the record.
+
+## Downstream
+
+The data package `omicscurated` reads the `teaching`-tier Parquet from here and
+packs it into lazy-loaded R objects. It contains no curation logic; if
+something about the data needs to change, it changes in one of these nine
+scripts and the package is rebuilt.
+
+```{r}
+#| eval: false
+#| filename: "scripts/09_write.R"
+#| file: ../scripts/09_write.R
+```

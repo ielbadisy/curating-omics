@@ -1,0 +1,45 @@
+# Build the clinical table
+
+Each cohort needs one clinical table keyed by `sample_barcode`, carrying the
+categorical target and the survival target side by side, so that the survival,
+clustering, and classification tutorials can all draw on the same file and only
+switch which column they treat as the outcome.
+
+## The subtype label is a bare integer
+
+MLOmics ships subtype as `label_num`: an integer per sample, no names. The
+integers encode real molecular subtypes (PAM50 groups for breast, glioma
+subtypes for LGG and GBM, and so on), but the mapping from integer to name
+lives in a separate MLOmics spreadsheet. This step keeps the label as
+`subtype_0`, `subtype_1`, and so on, and records that naming it requires the
+`GS-Subtype labels.xlsx` cross-reference. For the clustering cohorts there is no
+label at all, and `subtype` is `NA`.
+
+## Survival comes from TCGA-CDR
+
+The pipeline reads the TCGA-CDR spreadsheet and keeps a small set of columns:
+patient barcode, cancer type, age, sex, AJCC stage, histological grade, and the
+survival endpoints. Two endpoints are carried:
+
+- **Overall survival** (`OS.time` in days, `OS.event` where 1 is death). The
+  most common endpoint, available for nearly every patient.
+- **Progression-free interval** (`PFI.time`, `PFI.event`). Often more sensitive
+  for cancers where patients live long after progression.
+
+CDR is the preferred source because its follow-up times are curated. For the
+clustering cohorts, which also ship a small MLOmics survival file, that keyed
+file is merged in and used to fill any rows CDR leaves missing.
+
+Reading every CDR column as text avoids a subtle failure: `readxl` guesses some
+columns as logical from their blank leading rows, then errors on a later value
+like `R0`. The few genuinely numeric columns (age, the survival times) are
+coerced explicitly.
+
+The output is one clinical data frame per cohort, its rows in the same order as
+the omics matrices.
+
+```{r}
+#| eval: false
+#| filename: "scripts/03_clinical.R"
+#| file: ../scripts/03_clinical.R
+```

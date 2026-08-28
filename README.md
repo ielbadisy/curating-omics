@@ -5,6 +5,19 @@ machine-learning-ready tabular dataset. The nine numbered scripts in `scripts/`
 are both the lesson and the canonical build: run them end to end and they
 produce the artifacts that the `omicscurated` data package ships.
 
+## The written tutorial
+
+`tutorial/` is a Quarto book (one chapter per script, with the reasoning behind
+each step) that renders to HTML with a PDF download and to a standalone PDF:
+
+```bash
+cd tutorial && quarto render          # -> tutorial/_book/index.html + .pdf
+```
+
+It needs `quarto`, a LaTeX engine (`tinytex::install_tinytex()` if you have
+none), and `arrow`. The results chapter reads snapshot copies of a real build
+from `tutorial/_snapshots/`; refresh those after re-running the pipeline.
+
 ## Scope
 
 Everything MLOmics distributes, curated uniformly:

@@ -1,0 +1,49 @@
+# Put every modality on one scale
+
+## The audit
+
+MLOmics describes its features as "unified feature scale", and for mRNA and
+miRNA that holds: every feature is a z-score, mean zero and standard deviation
+one. This step checks that claim for every cohort and modality, and it does not
+hold everywhere.
+
+For **GBM, LGG, and OV** (and their imputation variants) the methylation values
+arrive on a beta-like scale, bounded between 0 and 1 with a mean near 0.25, and
+the copy-number values arrive on a segment-mean-like scale. Left alone, a
+single cohort would carry modalities on scales that differ by an order of
+magnitude.
+
+## Why that matters
+
+Any method that compares samples by Euclidean distance, penalises coefficients
+with an L2 norm, or projects onto principal components is scale-sensitive. If
+methylation values sit in `[0, 1]` and expression values in `[-4, 4]`, the
+expression block silently dominates the model, not because it is more
+informative but because its numbers are bigger.
+
+## What the step does
+
+For any modality block that is not already z-scored, it standardises each
+feature to mean zero and unit standard deviation, a fixed cohort-wide
+transform. The transform applied is recorded per cohort and modality and later
+written into the manifest, so a user can always see what was done.
+
+```{r}
+#| echo: false
+#| fig-cap: "GS-GBM methylation before and after step 06. The raw values are bounded in [0, 1]; after per-feature standardisation they are centred with unit spread, matching the mRNA and miRNA blocks."
+knitr::include_graphics("figures/methy-scale.png")
+```
+
+## What it deliberately does not do
+
+It does not re-standardise using statistics computed on the whole cohort as if
+that were leakage-free. Fitting the scaling on training folds only is the
+**modelling** step's job, and the fixed split from [Chapter 8](08-split.qmd) is
+what makes that possible. This step only removes gross scale mismatch between
+modalities so that a model starts from a level field.
+
+```{r}
+#| eval: false
+#| filename: "scripts/06_transform.R"
+#| file: ../scripts/06_transform.R
+```

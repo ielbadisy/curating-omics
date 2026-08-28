@@ -1,0 +1,31 @@
+# Align the modalities
+
+A patient may have been profiled for expression but not methylation, or for
+three modalities but not the fourth. Before the modalities can be used together
+they have to be put on a common set of samples, and there are two reasonable
+ways to do that.
+
+**Complete-case** keeps only samples present in *every* modality (the
+intersection). This is the default the tutorials use: multi-omics models that
+concatenate or co-factorise the modalities need every sample to have every
+block, and the intersection is usually most of the cohort.
+
+**Union** keeps every sample present in *any* modality and pads the missing
+blocks with `NA`. This is what the omics-imputation task needs: the whole point
+there is to have missing values to impute.
+
+This step computes both. It also builds a **missingness mask**: one row per
+sample in the union, one logical column per modality, `TRUE` where that sample
+has that modality. The mask is written out for any cohort where the union is
+larger than the complete-case set, so a downstream method can see exactly what
+is missing and where.
+
+The clinical table is subset to the complete-case samples in the same row
+order, so that after this step every per-cohort object, the four matrices and
+the clinical table, is aligned row for row.
+
+```{r}
+#| eval: false
+#| filename: "scripts/04_align.R"
+#| file: ../scripts/04_align.R
+```

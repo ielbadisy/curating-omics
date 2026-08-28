@@ -1,0 +1,41 @@
+# Filter features
+
+## Why filter at all
+
+An omics matrix has far more features than samples: tens of thousands of genes
+or probes against a few hundred patients. Most of those features carry no
+signal for the task, they inflate every distance calculation, and they make the
+bundled dataset too large to distribute. A feature filter is not optional
+preprocessing here, it is part of what makes the dataset usable.
+
+## Quality cut first
+
+Before selecting anything, this step drops features that cannot help:
+
+- **near-constant** features, whose median absolute deviation is at or below
+  `MIN_MAD`. A feature that barely varies across samples cannot separate them.
+- **badly incomplete** features, missing in more than `MAX_FEATURE_MISSING`
+  (20%) of samples.
+
+## Then top-k by median absolute deviation
+
+From what survives, the step keeps the `topk` most variable features per
+modality, ranked by **median absolute deviation** rather than variance. MAD is
+the robust analogue of the standard deviation: it is not dominated by a handful
+of extreme samples. Methylation and copy-number features in particular have
+heavy tails, and a variance ranking there mostly surfaces outlier-driven
+features rather than genuinely informative ones.
+
+Two tiers are selected. The `teaching` tier keeps 2000 features per modality,
+small enough to ship inside an R package and to train on a laptop. The
+`standard` tier keeps 5000, matching the full MLOmics `Top` scale. miRNA has
+only a few hundred features to begin with, so `min(topk, p)` applies and it
+usually passes through whole.
+
+The per-modality drop counts are written to `logs/05_feature_qc.csv`.
+
+```{r}
+#| eval: false
+#| filename: "scripts/05_filter.R"
+#| file: ../scripts/05_filter.R
+```

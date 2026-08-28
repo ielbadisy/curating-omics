@@ -1,0 +1,61 @@
+# Overview {.unnumbered}
+
+This tutorial builds a curated, machine-learning-ready multi-omics dataset from
+public cancer data, one step at a time. Every step is a short, readable R
+script; run them in order and they produce Parquet tables that a downstream
+model can consume directly, with no further cleaning.
+
+The nine scripts double as the **canonical build** for the companion data
+package `omicscurated`: that package contains no curation code of its own, it
+just packs the artifacts these scripts write. If a filter or a transform needs
+to change, it changes here, in a numbered script, and never in two places.
+
+## What gets built
+
+For each of the 20 [MLOmics](https://huggingface.co/datasets/AIBIC/MLOmics)
+datasets (subtype classification, subtype clustering, and omics imputation) and
+each of its four omics modalities (mRNA, miRNA, DNA methylation, copy-number
+variation), the pipeline produces:
+
+| Artifact | Shape | Content |
+|---|---|---|
+| `<slug>_<modality>.parquet` | samples x features | one omics matrix, `sample_barcode` key column |
+| `<slug>_clinical.parquet` | samples x variables | subtype label, `OS.time`/`OS.event`, `PFI.*`, age, sex, stage, grade |
+| `<slug>_multiomics.parquet` | samples x features | the modalities merged, columns prefixed by modality |
+| `<slug>_splits.parquet` | samples x 2 | one canonical stratified 5-fold assignment |
+| `<slug>_missingness.parquet` | samples x modalities | per-sample modality presence mask, when relevant |
+| `manifest.parquet` | one row per file | dimensions, SHA-256, source commit, transform applied |
+
+Two feature tiers are written: a compact `teaching` tier (top 2000 features per
+modality) small enough to ship inside an R package, and a `standard` tier (the
+full fetched feature scale) archived separately.
+
+## The pipeline
+
+```{mermaid}
+flowchart TD
+  A["MLOmics @ pinned commit<br/>+ TCGA-CDR @ pinned checksum"] --> B["01 fetch"]
+  B --> C["02 read<br/>transpose, parse barcodes"]
+  C --> D["03 clinical<br/>subtype + survival join"]
+  D --> E["04 align<br/>complete-case + missingness mask"]
+  E --> F["05 filter<br/>QC + top-k by MAD"]
+  F --> G["06 transform<br/>uniform per-feature z-score"]
+  G --> H["07 merge<br/>one wide matrix per cohort"]
+  H --> I["08 split<br/>stratified 5-fold, fixed seed"]
+  I --> J["09 write<br/>Parquet + manifest + checksums"]
+  J --> K["omicscurated<br/>(data package)"]
+  J --> L["survival / clustering / classification<br/>tutorials"]
+```
+
+## How the steps talk to each other
+
+Each script sources `scripts/00_config.R` and `scripts/_helpers.R`, reads the
+previous step's output from `data/processed/<step>.rds`, and writes its own.
+Only step 09 touches `artifacts/`. The build is resumable: delete the `.rds`
+files from the step you want to rerun onward and run `Rscript run_all.R` again.
+
+## Reading order
+
+Chapters 1 to 9 follow the scripts. Chapter 10 shows what the build actually
+produced, with numbers from a real run. If you only want to run the thing, read
+[Setup](00-setup.qmd) and then `run_all.R`.

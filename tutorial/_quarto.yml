@@ -1,0 +1,48 @@
+project:
+  type: book
+  output-dir: _book
+
+book:
+  title: "Curating multi-omics data from scratch"
+  subtitle: "From raw TCGA matrices to a machine-learning-ready benchmark"
+  author: "El Badisy"
+  date: today
+  search: true
+  downloads: [pdf]
+  sidebar:
+    style: docked
+  chapters:
+    - index.qmd
+    - 00-setup.qmd
+    - 01-fetch.qmd
+    - 02-read.qmd
+    - 03-clinical.qmd
+    - 04-align.qmd
+    - 05-filter.qmd
+    - 06-transform.qmd
+    - 07-merge.qmd
+    - 08-split.qmd
+    - 09-write.qmd
+    - results.qmd
+    - references.qmd
+
+bibliography: references.bib
+
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    code-copy: true
+    code-overflow: wrap
+    df-print: kable
+    format-links: [pdf]
+  pdf:
+    documentclass: scrreprt
+    papersize: a4
+    geometry:
+      - top=25mm
+      - bottom=25mm
+      - left=25mm
+      - right=25mm
+    colorlinks: true

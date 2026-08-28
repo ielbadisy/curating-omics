@@ -1,0 +1,48 @@
+# Read, orient, and identify samples
+
+## Genomics stores matrices the other way round
+
+MLOmics, like most genomics resources, writes each omics file with **features
+in rows and samples in columns**. Machine learning wants the opposite: one row
+per sample, one column per feature. So the first thing this step does is
+transpose every matrix. After transposing, a row is a tumour sample and every
+column is a gene, probe, or microRNA.
+
+## The TCGA barcode
+
+Each sample is identified by a TCGA barcode. MLOmics writes it with dots,
+`TCGA.CS.4938.01`; TCGA and TCGA-CDR use dashes, `TCGA-CS-4938-01`. The fields,
+left to right, are:
+
+| Field | Example | Meaning |
+|---|---|---|
+| project | `TCGA` | always TCGA here |
+| tissue source site | `CS` | the contributing institution |
+| participant | `4938` | the patient |
+| sample + vial | `01` | sample type, and sometimes a vial letter |
+
+`parse_barcode()` splits this into a **patient barcode** (`TCGA-CS-4938`, used
+to join clinical data) and a **sample type code** (`01`). Sample type codes
+below 10 are tumours: `01` primary solid tumour, `03` primary blood-derived
+(leukaemia), `06` metastatic. Codes 10 to 19 are normal tissue. MLOmics is
+already tumour-only, so `KEEP_SAMPLE_TYPES` is a guard rather than a filter that
+removes much.
+
+## Labels have no identifiers
+
+The subtype label file is a single column of integers with no sample column.
+MLOmics guarantees that all modalities of a dataset share the same sample
+order, so the label is aligned **by position**: the first integer belongs to
+the first column of every omics matrix. This step verifies that shared order
+across modalities rather than trusting it, then attaches the label by position
+and carries it by sample barcode from then on. The survival file, where it
+exists, does carry sample identifiers and is read as a keyed table.
+
+The output is one list per cohort holding the transposed matrices, the parsed
+barcodes, the positional label, and the keyed survival table.
+
+```{r}
+#| eval: false
+#| filename: "scripts/02_read.R"
+#| file: ../scripts/02_read.R
+```
