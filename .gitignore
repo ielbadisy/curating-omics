@@ -1,0 +1,16 @@
+# raw downloads and intermediates: reproducible from run_all.R, never committed
+data/raw/
+data/processed/
+logs/
+
+# build outputs: reproducible from run_all.R. The full-scale tier goes to
+# Zenodo; the teaching tier is small enough to commit once a full build exists.
+# Until then, ignore all of artifacts/ and let `Rscript run_all.R` regenerate.
+artifacts/
+checksums_input.csv
+checksums_output.csv
+
+.Rproj.user/
+.Rhistory
+.RData
+.DS_Store
