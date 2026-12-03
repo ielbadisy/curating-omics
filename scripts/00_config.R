@@ -118,6 +118,43 @@ KEEP_SAMPLE_TYPES <- c("01", "03")
 N_FOLDS <- 5L
 SEED    <- 20260828L
 
+## -- feature-name audit (10_anonymise.R) -------------------------------------------
+
+## Cohorts whose MLOmics feature names do not belong to their values, in all four
+## modalities (audit 2026-12-03, paper-01 R/audit_feature_names.R): known co-expression
+## modules and miRNA clusters are uncorrelated, genomic neighbours share no CNV or
+## methylation signal, sex is separated perfectly by autosomal-named genes while XIST
+## is not. Values and sample alignment are intact, so the features are kept under
+## neutral ids; the MLOmics names go to feature_map.parquet. Imp-* repeat the GS data.
+SCRAMBLED_COHORTS <- c("GS-GBM", "GS-LGG", "GS-OV", "Imp-GBM", "Imp-LGG", "Imp-OV")
+
+## -- label names (12_labels.R) --------------------------------------------------
+
+## MLOmics codes subtypes 0..k per GS cohort; names from MLOmics "GS-Subtype labels.xlsx"
+## (GitHub chenzRG/Cancer-Multi-Omics-Benchmark). Verified against biology on 2026-12-03:
+## BRCA (ESR1 high in LumA/LumB, low in Her2/Basal), GBM (G-CIMP best survival). LGG is
+## NOT verified: the sheet's IDHmut-codel (2) has the worst survival, the IDH-wildtype
+## profile, so its names are withheld. COAD code 3 (n = 4) has no name in the sheet.
+## OV is unchecked (its features are scrambled, see SCRAMBLED_COHORTS).
+SUBTYPE_NAMES <- list(
+  "GS-BRCA" = c("LumA", "Her2", "LumB", "Normal", "Basal"),
+  "GS-COAD" = c("GI.CIN", "GI.MSI", "GI.GS"),
+  "GS-GBM"  = c("Classical", "Proneural", "Mesenchymal", "G-CIMP", "Neural"),
+  "GS-LGG"  = c("IDHmut-non-codel", "IDHwt", "IDHmut-codel"),
+  "GS-OV"   = c("immunoreactive", "differentiated", "proliferative", "mesenchymal"))
+SUBTYPE_VERIFIED <- c("GS-BRCA" = TRUE, "GS-COAD" = NA, "GS-GBM" = TRUE, "GS-LGG" = FALSE, "GS-OV" = NA)
+
+## -- task views (11_tasks.R) ----------------------------------------------------
+
+## A class smaller than 2 x N_FOLDS cannot reach every fold; it is dropped from
+## the classification view. A survival endpoint needs MIN_EVENTS events to be
+## offered. PFI is the primary endpoint: TCGA-CDR's notes sheet prefers PFI over
+## OS "given the relatively short follow-up time"; OS stays available.
+MIN_CLASS_N <- 2L * N_FOLDS
+MIN_EVENTS  <- 20L
+ENDPOINTS   <- c("PFI", "OS")
+MIN_LABELLED <- 0.5   # share of samples with a non-missing outcome for a task to be offered
+
 ## -- paths ---------------------------------------------------------------------
 
 if (!exists("PIPELINE_ROOT")) PIPELINE_ROOT <- normalizePath(getwd())
