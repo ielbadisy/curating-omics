@@ -9,9 +9,9 @@
 PIPELINE_ROOT <- normalizePath(getwd())
 stopifnot(dir.exists(file.path(PIPELINE_ROOT, "scripts")))
 
-steps <- sprintf("%02d_%s", 1:9,
+steps <- sprintf("%02d_%s", 1:12,
                  c("fetch", "read", "clinical", "align", "filter",
-                   "transform", "merge", "split", "write"))
+                   "transform", "merge", "split", "write", "anonymise", "tasks", "labels"))
 
 t0 <- Sys.time()
 for (s in steps) {
