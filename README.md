@@ -1,7 +1,7 @@
 # curating-omics
 
 A step-by-step tutorial that turns raw multi-omics cancer data into a curated,
-machine-learning-ready tabular dataset. The nine numbered scripts in `scripts/`
+machine-learning-ready tabular dataset. The eleven numbered scripts in `scripts/`
 are both the lesson and the canonical build: run them end to end and they
 produce the artifacts that the `omicscurated` data package ships.
 
@@ -86,7 +86,7 @@ Scripts assume the working directory is the repository root. Each sources
 `scripts/00_config.R` and `scripts/_helpers.R`, reads `data/processed/<prev>.rds`,
 and writes `data/processed/<this>.rds`; only `09_write.R` touches `artifacts/`.
 
-## The nine steps
+## The eleven steps
 
 | Script | Job |
 |---|---|
@@ -99,6 +99,8 @@ and writes `data/processed/<this>.rds`; only `09_write.R` touches `artifacts/`.
 | `07_merge.R` | concatenate the modalities into one wide matrix with modality prefixes |
 | `08_split.R` | assign a fixed-seed stratified 5-fold split on subtype, or on survival status where subtype is absent |
 | `09_write.R` | write every artifact as Parquet for both tiers, then the manifest and `checksums_output.csv` |
+| `10_anonymise.R` | replace the feature names of the cohorts whose MLOmics names are scrambled (GS/Imp-GBM, -LGG, -OV) by neutral ids `f00001...`; the MLOmics names go to `feature_map.parquet` |
+| `11_tasks.R` | write `tasks.parquet`: which cohort serves classification, regression (age), survival (PFI, OS), clustering or imputation, with usable n, events and classes |
 
 ## Downstream
 
