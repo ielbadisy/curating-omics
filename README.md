@@ -1,7 +1,7 @@
 # curating-omics
 
 A step-by-step tutorial that turns raw multi-omics cancer data into a curated,
-machine-learning-ready tabular dataset. The eleven numbered scripts in `scripts/`
+machine-learning-ready tabular dataset. The twelve numbered scripts in `scripts/`
 are both the lesson and the canonical build: run them end to end and they
 produce the artifacts that the `omicscurated` data package ships.
 
@@ -86,7 +86,7 @@ Scripts assume the working directory is the repository root. Each sources
 `scripts/00_config.R` and `scripts/_helpers.R`, reads `data/processed/<prev>.rds`,
 and writes `data/processed/<this>.rds`; only `09_write.R` touches `artifacts/`.
 
-## The eleven steps
+## The twelve steps
 
 | Script | Job |
 |---|---|
